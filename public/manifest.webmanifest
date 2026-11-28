@@ -1,0 +1,16 @@
+{
+  "name": "QuantumLab 3D Physics Simulator",
+  "short_name": "QuantumLab",
+  "description": "Interactive 3D Physics Laboratory with Three.js, custom WebGL shaders, tactile hardware instrumentation, and 100 experiments.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#0B0F19",
+  "theme_color": "#00E5FF",
+  "icons": [
+    {
+      "src": "/favicon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

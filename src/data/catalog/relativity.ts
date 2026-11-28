@@ -1,0 +1,476 @@
+import type { ExperimentBlueprint } from '../../types/experiment.js';
+import { createBlueprint } from './helpers.js';
+
+export const RELATIVITY_EXPERIMENTS: ExperimentBlueprint[] = [
+  createBlueprint({
+    number: 91,
+    title: 'Special Relativity: Time Dilation',
+    category: 'Relativity & Advanced',
+    objective:
+      'Compare proper light-clock ticks aboard a relativistic spacecraft against stationary Earth clocks Δt = γ Δt₀.',
+    kernel: 'timeDilation',
+    difficulty: 'Advanced',
+    equations: ['\\gamma = \\frac{1}{\\sqrt{1 - v^2/c^2}}', '\\Delta t = \\gamma \\Delta t_0'],
+    constants: [{ symbol: 'c', value: '2.998e8 m/s', description: 'Speed of light in vacuum' }],
+    calculatedVariables: [
+      { key: 'gamma', label: 'Lorentz Factor γ', unit: '' },
+      { key: 'shipTime', label: 'Ship Proper τ', unit: 's' },
+      { key: 'earthTime', label: 'Earth Time t', unit: 's' },
+    ],
+    sliders: [
+      {
+        key: 'beta',
+        label: 'Velocity (v / c)',
+        min: 0,
+        max: 0.99,
+        step: 0.01,
+        defaultValue: 0.8,
+        unit: 'c',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Elapsed Proper Time Divergence',
+      xLabel: 'Earth Time (s)',
+      yLabel: 'Ship Proper Time (s)',
+      graphType: 'line',
+      expectedCurve: 'Slope 1/γ slows dramatically as v → c',
+      xKey: 'earthTime',
+      yKey: 'shipTime',
+    },
+    verificationCondition:
+      'At v = 0.866c, Lorentz factor γ = 2.0 and ship clock ticks at exactly half speed.',
+  }),
+
+  createBlueprint({
+    number: 92,
+    title: 'Special Relativity: Length Contraction',
+    category: 'Relativity & Advanced',
+    objective:
+      'Observe Lorentz spatial contraction L = L₀ / γ along the axis of motion for relativistic vessels.',
+    kernel: 'lengthContraction',
+    equations: ['L = \\frac{L_0}{\\gamma} = L_0\\sqrt{1 - \\frac{v^2}{c^2}}'],
+    calculatedVariables: [
+      { key: 'contractedL', label: 'Observed Length L', unit: 'm' },
+      { key: 'gamma', label: 'Lorentz Factor γ', unit: '' },
+    ],
+    sliders: [
+      {
+        key: 'beta',
+        label: 'Velocity (v / c)',
+        min: 0,
+        max: 0.99,
+        step: 0.01,
+        defaultValue: 0.86,
+        unit: 'c',
+        controlType: 'knob',
+      },
+      {
+        key: 'restLength',
+        label: 'Rest Length (L₀)',
+        min: 2,
+        max: 12,
+        step: 0.5,
+        defaultValue: 8,
+        unit: 'm',
+        controlType: 'slider',
+      },
+    ],
+    graph: {
+      title: 'Lorentz Contraction Factor',
+      xLabel: 'Time (s)',
+      yLabel: 'Observed L (m)',
+      graphType: 'line',
+      expectedCurve:
+        'Contracts smoothly along velocity vector while transverse height stays constant',
+      xKey: 'time',
+      yKey: 'contractedL',
+    },
+    verificationCondition:
+      'At v = 0.866c, apparent vessel length halves while transverse cross-section remains invariant.',
+  }),
+
+  createBlueprint({
+    number: 93,
+    title: 'Mass-Energy Equivalence',
+    category: 'Relativity & Advanced',
+    objective:
+      'Quantify total relativistic energy E = γmc², rest energy mc², and annihilation yield across particle speeds.',
+    kernel: 'massEnergy',
+    equations: ['E = \\gamma m c^2', 'E^2 = (pc)^2 + (mc^2)^2'],
+    calculatedVariables: [
+      { key: 'totalEnergyPj', label: 'Total Energy E', unit: 'PJ' },
+      { key: 'kineticPj', label: 'Relativistic KE', unit: 'PJ' },
+      { key: 'gamma', label: 'Gamma γ', unit: '' },
+    ],
+    sliders: [
+      {
+        key: 'massGrams',
+        label: 'Rest Mass (m)',
+        min: 0.1,
+        max: 10,
+        step: 0.1,
+        defaultValue: 1.0,
+        unit: 'g',
+        controlType: 'knob',
+      },
+      {
+        key: 'beta',
+        label: 'Speed (v / c)',
+        min: 0,
+        max: 0.99,
+        step: 0.01,
+        defaultValue: 0.6,
+        unit: 'c',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Relativistic Energy Divergence',
+      xLabel: 'Time (s)',
+      yLabel: 'Total E (PJ)',
+      graphType: 'line',
+      expectedCurve: 'Asymptotic energy blowup as v → c',
+      xKey: 'time',
+      yKey: 'totalEnergyPj',
+    },
+    verificationCondition: '1 gram of rest mass at v=0 corresponds to 89.88 TJ (c²).',
+  }),
+
+  createBlueprint({
+    number: 94,
+    title: 'Relativistic Doppler Effect',
+    category: 'Relativity & Advanced',
+    objective:
+      'Observe spectral blueshift/redshift incorporating special-relativistic time dilation f_obs = f_s √((1±β)/(1∓β)).',
+    kernel: 'relDoppler',
+    equations: ['f_{obs} = f_s \\sqrt{\\frac{1 + \\beta}{1 - \\beta}}'],
+    calculatedVariables: [
+      { key: 'observedNm', label: 'Shifted λ_obs', unit: 'nm' },
+      { key: 'redshiftZ', label: 'Redshift z', unit: '' },
+    ],
+    sliders: [
+      {
+        key: 'beta',
+        label: 'Approach/Recede β',
+        min: -0.9,
+        max: 0.9,
+        step: 0.02,
+        defaultValue: -0.4,
+        unit: 'c',
+        controlType: 'knob',
+      },
+      {
+        key: 'restLambda',
+        label: 'Rest λ₀',
+        min: 400,
+        max: 700,
+        step: 10,
+        defaultValue: 550,
+        unit: 'nm',
+        controlType: 'slider',
+      },
+    ],
+    graph: {
+      title: 'Relativistic Wavelength Shift',
+      xLabel: 'Time (s)',
+      yLabel: 'Observed λ (nm)',
+      graphType: 'line',
+      expectedCurve: 'Nonlinear Doppler shift with transverse time dilation even at 90°',
+      xKey: 'time',
+      yKey: 'observedNm',
+    },
+    verificationCondition: 'Negative receding velocity shifts green light into deep infrared.',
+  }),
+
+  createBlueprint({
+    number: 95,
+    title: 'Twin Paradox Simulation',
+    category: 'Relativity & Advanced',
+    objective:
+      'Trace outbound & inbound inertial frame switching in a Minkowski spacetime diagram to resolve asymmetric aging.',
+    kernel: 'twinParadox',
+    equations: ['\\Delta\\tau_{travel} = T_{Earth}\\sqrt{1 - \\beta^2} < T_{Earth}'],
+    calculatedVariables: [
+      { key: 'earthAge', label: 'Earth Twin Age', unit: 'yr' },
+      { key: 'shipAge', label: 'Traveler Age', unit: 'yr' },
+      { key: 'ageGap', label: 'Age Difference', unit: 'yr' },
+    ],
+    sliders: [
+      {
+        key: 'beta',
+        label: 'Cruise Speed (β)',
+        min: 0.1,
+        max: 0.98,
+        step: 0.02,
+        defaultValue: 0.85,
+        unit: 'c',
+        controlType: 'knob',
+      },
+      {
+        key: 'distanceLy',
+        label: 'Star Distance (L)',
+        min: 2,
+        max: 20,
+        step: 1,
+        defaultValue: 8,
+        unit: 'ly',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Twin Worldline Proper Ages',
+      xLabel: 'Earth Elapsed (yr)',
+      yLabel: 'Traveler Age (yr)',
+      graphType: 'line',
+      expectedCurve: 'Turnaround breaks symmetry, leaving traveler younger on reunion',
+      xKey: 'earthAge',
+      yKey: 'shipAge',
+    },
+    verificationCondition:
+      'Upon return to Earth, the turnaround twin has strictly aged less by factor 1/γ.',
+  }),
+
+  createBlueprint({
+    number: 96,
+    title: 'Gravitational Lensing (General Relativity)',
+    category: 'Relativity & Advanced',
+    objective:
+      'Use custom GLSL deflection shaders to bend background starlight around a compact mass via θ = 4GM/(c²b) into Einstein rings.',
+    kernel: 'gravLensingShader',
+    equations: [
+      '\\theta_{deflect} = \\frac{4GM}{c^2 b}',
+      '\\theta_E = \\sqrt{\\frac{4GM}{c^2} \\frac{D_{LS}}{D_L D_S}}',
+    ],
+    calculatedVariables: [
+      { key: 'einsteinRadius', label: 'Einstein Angle θ_E', unit: 'arcsec' },
+      { key: 'magnification', label: 'Flux Gain', unit: '×' },
+    ],
+    sliders: [
+      {
+        key: 'lensMass',
+        label: 'Lens Mass (M)',
+        min: 0.5,
+        max: 5.0,
+        step: 0.1,
+        defaultValue: 2.0,
+        unit: '×10¹¹ M☉',
+        controlType: 'knob',
+      },
+      {
+        key: 'sourceOffset',
+        label: 'Source Alignment',
+        min: 0.0,
+        max: 1.5,
+        step: 0.05,
+        defaultValue: 0.12,
+        unit: 'arcsec',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Lensed Flux Magnification',
+      xLabel: 'Time (s)',
+      yLabel: 'Flux Gain',
+      graphType: 'line',
+      expectedCurve: 'Sharp Einstein ring magnification peak at zero offset',
+      xKey: 'time',
+      yKey: 'magnification',
+    },
+    verificationCondition:
+      'Perfect source-lens-observer alignment creates a symmetric luminous Einstein ring.',
+  }),
+
+  createBlueprint({
+    number: 97,
+    title: 'Spacetime Curvature around a Black Hole',
+    category: 'Relativity & Advanced',
+    objective:
+      'Deform a 3D Flamm paraboloid metric funnel around Schwarzschild event horizon r_s = 2GM/c² and launch photon geodesics.',
+    kernel: 'blackHoleShader',
+    equations: [
+      'r_s = \\frac{2GM}{c^2}',
+      'ds^2 = -\\left(1-\\frac{r_s}{r}\\right)c^2dt^2 + \\left(1-\\frac{r_s}{r}\\right)^{-1}dr^2 + r^2 d\\Omega^2',
+    ],
+    calculatedVariables: [
+      { key: 'schwarzschildR', label: 'Horizon r_s', unit: 'km' },
+      { key: 'photonSphere', label: 'Photon Sphere 1.5r_s', unit: 'km' },
+    ],
+    sliders: [
+      {
+        key: 'bhMass',
+        label: 'Black Hole Mass',
+        min: 1,
+        max: 20,
+        step: 0.5,
+        defaultValue: 6.0,
+        unit: 'M☉',
+        controlType: 'knob',
+      },
+      {
+        key: 'impactB',
+        label: 'Photon Impact b',
+        min: 1.2,
+        max: 6.0,
+        step: 0.1,
+        defaultValue: 2.8,
+        unit: 'r_s',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Schwarzschild Gravity Well',
+      xLabel: 'Time (s)',
+      yLabel: 'Photon Sphere (km)',
+      graphType: 'line',
+      expectedCurve: 'Photons captured inside b < 2.598 r_s',
+      xKey: 'time',
+      yKey: 'photonSphere',
+    },
+    verificationCondition:
+      'Event horizon radius scales linearly with black hole mass at ~2.95 km per solar mass.',
+  }),
+
+  createBlueprint({
+    number: 98,
+    title: 'Michelson-Morley Interferometer',
+    category: 'Relativity & Advanced',
+    objective:
+      'Rotate orthogonal interferometer arms through hypothetical ether wind to confirm null fringe shift proving c invariance.',
+    kernel: 'michelsonMorley',
+    equations: [
+      '\\Delta N = \\frac{2L}{\\lambda}\\frac{v^2}{c^2}\\cos(2\\theta)',
+      '\\Delta N_{obs} = 0',
+    ],
+    calculatedVariables: [
+      { key: 'fringeShift', label: 'Relativistic Shift', unit: 'fringes' },
+      { key: 'etherPrediction', label: 'Classical Ether Pred', unit: 'fringes' },
+    ],
+    sliders: [
+      {
+        key: 'armAngle',
+        label: 'Table Rotation (θ)',
+        min: 0,
+        max: 360,
+        step: 5,
+        defaultValue: 45,
+        unit: 'deg',
+        controlType: 'knob',
+      },
+      {
+        key: 'armLength',
+        label: 'Arm Length (L)',
+        min: 2,
+        max: 20,
+        step: 1,
+        defaultValue: 11,
+        unit: 'm',
+        controlType: 'slider',
+      },
+    ],
+    graph: {
+      title: 'Observed vs Classical Ether Fringe Shift',
+      xLabel: 'Time (s)',
+      yLabel: 'Fringe Shift',
+      graphType: 'line',
+      expectedCurve: 'Flat zero observed shift vs classical ether prediction',
+      xKey: 'time',
+      yKey: 'fringeShift',
+    },
+    verificationCondition: 'Null shift across all 360° rotations rules out luminiferous ether.',
+  }),
+
+  createBlueprint({
+    number: 99,
+    title: 'Millikan Oil Drop Experiment',
+    category: 'Relativity & Advanced',
+    objective:
+      'Balance charged oil droplets between parallel plates qE = mg to uncover discrete charge quantization q = ne.',
+    kernel: 'millikan',
+    equations: ['q E = m g = \\frac{4}{3}\\pi r^3 \\rho g', 'q = n e'],
+    calculatedVariables: [
+      { key: 'measuredQ', label: 'Balanced q', unit: '10⁻¹⁹ C' },
+      { key: 'quantumN', label: 'Electrons n', unit: '' },
+    ],
+    sliders: [
+      {
+        key: 'plateVoltage',
+        label: 'Plate Voltage (V)',
+        min: 50,
+        max: 1200,
+        step: 10,
+        defaultValue: 480,
+        unit: 'V',
+        controlType: 'knob',
+      },
+      {
+        key: 'electronCount',
+        label: 'Excess Electrons (n)',
+        min: 1,
+        max: 6,
+        step: 1,
+        defaultValue: 3,
+        unit: '',
+        controlType: 'knob',
+      },
+    ],
+    graph: {
+      title: 'Droplet Vertical Velocity',
+      xLabel: 'Time (s)',
+      yLabel: 'Balanced q (×10⁻¹⁹ C)',
+      graphType: 'line',
+      expectedCurve: 'Integer multiples of elementary charge 1.602×10⁻¹⁹ C',
+      xKey: 'time',
+      yKey: 'measuredQ',
+    },
+    verificationCondition:
+      'All balanced droplet charges reduce to exact integer multiples of e = 1.602×10⁻¹⁹ C.',
+  }),
+
+  createBlueprint({
+    number: 100,
+    title: 'Franck-Hertz Experiment (Energy Quantization)',
+    category: 'Relativity & Advanced',
+    objective:
+      'Accelerate electrons through mercury vapor and observe periodic 4.9 eV current drops proving discrete atomic energy levels.',
+    kernel: 'franckHertz',
+    equations: ['I(V) \\text{ dips sharply at } V = n \\cdot \\Delta E_{Hg} = 4.9n\\text{ V}'],
+    calculatedVariables: [
+      { key: 'anodeCurrent', label: 'Collector Current', unit: 'nA' },
+      { key: 'inelasticHits', label: 'Excitation Collisions', unit: '' },
+    ],
+    sliders: [
+      {
+        key: 'accelVoltage',
+        label: 'Accelerating V',
+        min: 0,
+        max: 22,
+        step: 0.2,
+        defaultValue: 9.8,
+        unit: 'V',
+        controlType: 'knob',
+      },
+      {
+        key: 'vaporTemp',
+        label: 'Vapor Pressure',
+        min: 0.5,
+        max: 2.0,
+        step: 0.1,
+        defaultValue: 1.0,
+        unit: '×',
+        controlType: 'slider',
+      },
+    ],
+    graph: {
+      title: 'Franck-Hertz I-V Curve',
+      xLabel: 'Accelerating Voltage (V)',
+      yLabel: 'Anode Current (nA)',
+      graphType: 'spectrum',
+      expectedCurve: 'Periodic resonant dips every 4.9 V',
+      xKey: 'voltage',
+      yKey: 'anodeCurrent',
+    },
+    verificationCondition:
+      'Collector current plunges sharply at multiples of 4.9 V, 9.8 V, 14.7 V, 19.6 V.',
+  }),
+];

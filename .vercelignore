@@ -1,0 +1,16 @@
+/node_modules
+/dist
+/dist-server
+/data
+/uploads
+/coverage
+/tests
+/.env
+/.env.local
+/.git
+/.husky
+/.github
+/Dockerfile
+/docker-compose.yml
+/nginx.conf
+/k8s

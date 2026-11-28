@@ -1,0 +1,12 @@
+/node_modules
+/dist
+/dist-server
+/.env
+/.env.local
+/.env.*.local
+!.env.example
+/.vercel
+/data
+/uploads
+/coverage
+.husky/_
