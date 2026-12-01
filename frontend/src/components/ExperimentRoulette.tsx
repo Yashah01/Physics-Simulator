@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Dices } from 'lucide-react';
+import { ArrowRight, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Dices } from 'lucide-react';
 import { EXPERIMENTS_CATALOG } from '../data/experimentsCatalog';
 import type { ExperimentBlueprint, ExperimentCategory } from '../types/experiment';
 import { sensoryEngine } from '../utils/sensoryEngine';
@@ -68,12 +68,16 @@ function getDifficultyBadge(diff: ExperimentBlueprint['difficulty']): string {
 interface ExperimentRouletteProps {
   activeExperiment: ExperimentBlueprint;
   onSelectExperiment: (exp: ExperimentBlueprint) => void;
+  onLaunchExperiment?: (exp: ExperimentBlueprint) => void;
+  embedded?: boolean;
   keyboardDisabled?: boolean;
 }
 
 export const ExperimentRoulette: React.FC<ExperimentRouletteProps> = ({
   activeExperiment,
   onSelectExperiment,
+  onLaunchExperiment,
+  embedded = false,
   keyboardDisabled = false,
 }) => {
   const [filterPill, setFilterPill] = useState<RouletteFilterPill>('All Labs');
@@ -372,7 +376,7 @@ export const ExperimentRoulette: React.FC<ExperimentRouletteProps> = ({
   const endWindow = Math.min(filteredList.length - 1, windowCenterIdx + 6);
   const visibleSlice = filteredList.slice(startWindow, endWindow + 1);
 
-  if (collapsed) {
+  if (!embedded && collapsed) {
     const accent = getDomainAccent(activeExperiment.category);
     return (
       <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 max-w-[94vw]">
@@ -422,10 +426,16 @@ export const ExperimentRoulette: React.FC<ExperimentRouletteProps> = ({
   return (
     <section
       aria-label="Experiment Roulette Selector"
-      className="fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(96vw,1080px)]"
+      className={
+        embedded
+          ? 'w-full max-w-[1200px] mx-auto px-4 sm:px-8 pb-6'
+          : 'fixed bottom-3 left-1/2 -translate-x-1/2 z-30 w-[min(96vw,1080px)]'
+      }
     >
-      <div className="roulette-dock rounded-2xl px-4 sm:px-6 py-3 flex flex-col gap-2.5">
-        {/* Category Filter & Surprise Lab Header */}
+      <div
+        className={`${embedded ? 'intro-glass-card' : 'roulette-dock'} rounded-2xl px-4 sm:px-6 py-4 flex flex-col gap-3`}
+      >
+        {/* Category Filter, Surprise Spin & Optional Launch CTA */}
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-1.5">
             {FILTER_PILLS.map((pill) => {
@@ -456,18 +466,30 @@ export const ExperimentRoulette: React.FC<ExperimentRouletteProps> = ({
               <Dices className={`w-3.5 h-3.5 ${spinning ? 'animate-spin' : ''}`} />
               Surprise Lab
             </button>
-            <button
-              type="button"
-              onClick={() => {
-                sensoryEngine.playButtonClick();
-                setCollapsed(true);
-              }}
-              aria-label="Minimize Lab Dock"
-              title="Minimize Lab Dock"
-              className="p-1.5 rounded-full border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] cursor-pointer"
-            >
-              <ChevronDown className="w-4 h-4" />
-            </button>
+            {onLaunchExperiment && (
+              <button
+                type="button"
+                onClick={() => onLaunchExperiment(activeExperiment)}
+                className="px-3.5 py-1 rounded-full font-mono-tech text-[11px] font-semibold flex items-center gap-1.5 bg-[var(--accent-primary)] text-slate-950 hover:opacity-95 cursor-pointer transition-opacity"
+              >
+                <span>Open #{String(activeExperiment.number).padStart(3, '0')}</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            )}
+            {!embedded && (
+              <button
+                type="button"
+                onClick={() => {
+                  sensoryEngine.playButtonClick();
+                  setCollapsed(true);
+                }}
+                aria-label="Minimize Lab Dock"
+                title="Minimize Lab Dock"
+                className="p-1.5 rounded-full border border-[var(--border-subtle)] hover:border-[var(--accent-primary)] cursor-pointer"
+              >
+                <ChevronDown className="w-4 h-4" />
+              </button>
+            )}
           </div>
         </div>
 
@@ -496,6 +518,10 @@ export const ExperimentRoulette: React.FC<ExperimentRouletteProps> = ({
                 type="button"
                 onClick={() => {
                   if (dragMovedPxRef.current > 6) return;
+                  if (isCenter && onLaunchExperiment) {
+                    onLaunchExperiment(exp);
+                    return;
+                  }
                   sensoryEngine.playButtonClick();
                   snapToIndex(idx);
                 }}

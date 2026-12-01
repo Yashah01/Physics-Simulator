@@ -33,6 +33,7 @@ interface AuthContextValue {
   requestPasswordReset: (email: string) => Promise<string>;
   loginWithPasskey: (credentialId: string) => Promise<AuthUser>;
   registerPasskey: (deviceLabel?: string) => Promise<string>;
+  resetGuestSession: () => Promise<void>;
   logout: () => Promise<void>;
 }
 
@@ -218,6 +219,26 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return res.user;
   };
 
+  const resetGuestSession = async (): Promise<void> => {
+    await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
+    setAccessToken(null);
+    localStorage.removeItem(GUEST_STORAGE_KEY);
+    localStorage.removeItem(REMEMBER_WORKSTATION_KEY);
+    setGuestId(null);
+    try {
+      const guest = await apiRequest<{ user: AuthUser; accessToken: string }>(
+        '/api/auth/guest',
+        { method: 'POST' },
+        false,
+      );
+      applyAuthenticatedBundle(guest);
+      setLastNotice('Guest session reset. Clean sandbox provisioned.');
+    } catch {
+      setUser(null);
+      setLastNotice('Local guest session cleared.');
+    }
+  };
+
   const logout = async (): Promise<void> => {
     await apiRequest('/api/auth/logout', { method: 'POST' }).catch(() => undefined);
     setAccessToken(null);
@@ -241,6 +262,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         requestPasswordReset,
         loginWithPasskey,
         registerPasskey,
+        resetGuestSession,
         logout,
       }}
     >

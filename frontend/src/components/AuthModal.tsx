@@ -19,6 +19,7 @@ type SelectedRole = 'STUDENT' | 'TEACHER';
 interface AuthModalProps {
   isOpen?: boolean;
   embedded?: boolean;
+  initialRole?: SelectedRole;
   onClose?: () => void;
   onSuccess: () => void;
 }
@@ -137,6 +138,7 @@ const TeacherRoleSvg: React.FC = () => (
 export const AuthModal: React.FC<AuthModalProps> = ({
   isOpen = true,
   embedded = false,
+  initialRole,
   onClose,
   onSuccess,
 }) => {
@@ -150,8 +152,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     loginWithPasskey,
   } = useAuth();
 
-  const [step, setStep] = useState<'role' | 'form'>('role');
-  const [selectedRole, setSelectedRole] = useState<SelectedRole>('STUDENT');
+  const [step, setStep] = useState<'role' | 'form'>(initialRole ? 'form' : 'role');
+  const [selectedRole, setSelectedRole] = useState<SelectedRole>(initialRole ?? 'STUDENT');
   const [tab, setTab] = useState<'signin' | 'signup'>('signin');
 
   // Sign-In fields
@@ -184,6 +186,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const savedPasskeyId = localStorage.getItem('ql_passkey_id');
   const strength = useMemo(() => computePasswordStrength(password), [password]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setError(null);
+    setForgotMode(false);
+    setForgotMessage(null);
+    if (initialRole) {
+      setSelectedRole(initialRole);
+      setStep('form');
+    } else {
+      setStep('role');
+    }
+  }, [isOpen, initialRole]);
 
   useEffect(() => {
     if (!isOpen || embedded || !onClose) return;

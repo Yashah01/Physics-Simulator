@@ -377,3 +377,73 @@ body.light-mode .roulette-dock {
   transform-origin: 16px 16px;
   animation: ql-pulse-glow 1.5s ease-in-out infinite;
 }
+
+/* Introductory Home Screen Glass Surfaces & Diagram Animations */
+.intro-glass-pill {
+  background: rgba(15, 23, 42, 0.62);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  border: 1px solid rgba(148, 163, 184, 0.24);
+  color: var(--text-primary);
+}
+
+.intro-glass-card {
+  background: rgba(13, 19, 34, 0.72);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  border: 1px solid rgba(148, 163, 184, 0.2);
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.32);
+}
+
+body.light-mode .intro-glass-pill {
+  background: rgba(255, 255, 255, 0.84);
+  border: 1px solid rgba(15, 23, 42, 0.14);
+}
+
+body.light-mode .intro-glass-card {
+  background: rgba(255, 255, 255, 0.82);
+  border: 1px solid rgba(15, 23, 42, 0.12);
+  box-shadow: 0 14px 34px rgba(15, 23, 42, 0.08);
+}
+
+@keyframes ql-dash-flow {
+  to {
+    stroke-dashoffset: -18;
+  }
+}
+
+@keyframes ql-hero-orbit {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ql-hero-float {
+  0%,
+  100% {
+    transform: translateY(0px);
+  }
+  50% {
+    transform: translateY(-4px);
+  }
+}
+
+.intro-svg-dash {
+  animation: ql-dash-flow 1.8s linear infinite;
+}
+
+.intro-svg-orbit {
+  transform-origin: 0 0;
+  animation: ql-hero-orbit 4.5s linear infinite;
+}
+
+.intro-svg-wave {
+  animation: ql-wave-shift 2.2s ease-in-out infinite;
+}
+
+.intro-svg-float {
+  animation: ql-hero-float 2.2s ease-in-out infinite;
+}

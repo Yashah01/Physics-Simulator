@@ -19,7 +19,7 @@ import { useLabTheme } from '../context/ThemeContext';
 import { sensoryEngine } from '../utils/sensoryEngine';
 import { HardwareButton, ThemeBreakerSwitch } from './TactileControls';
 
-export type AppView = 'lab' | 'catalog' | 'history' | 'classrooms' | 'login';
+export type AppView = 'home' | 'lab' | 'catalog' | 'history' | 'classrooms' | 'login';
 
 interface NavbarProps {
   activeView: AppView;
@@ -67,13 +67,15 @@ export const Navbar: React.FC<NavbarProps> = ({
   return (
     <header className="sticky top-0 z-40 px-3 sm:px-5 pt-3">
       <div className="max-w-[1460px] mx-auto lab-panel px-3.5 py-2.5 flex flex-wrap items-center justify-between gap-3">
-        {/* Brand */}
+        {/* Brand / Return to Introductory Home Screen */}
         <button
           type="button"
-          onClick={() => onChangeView('lab')}
-          className="flex items-center gap-2.5 text-left cursor-pointer"
+          onClick={() => onChangeView('home')}
+          aria-label="Return to QuantumLab Home Screen"
+          title="Return to Introductory Home Screen"
+          className="flex items-center gap-2.5 text-left cursor-pointer group"
         >
-          <div className="w-8 h-8 rounded-lg bg-[var(--bg-hardware-deep)] border border-[var(--accent-primary)] flex items-center justify-center shadow-[var(--glow-primary)]">
+          <div className="w-8 h-8 rounded-lg bg-[var(--bg-hardware-deep)] border border-[var(--accent-primary)] flex items-center justify-center shadow-[var(--glow-primary)] group-hover:scale-105 transition-transform">
             <Atom className="w-5 h-5 text-[var(--accent-primary)]" />
           </div>
           <div>

@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { Suspense, lazy, useState } from 'react';
 import { X } from 'lucide-react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
@@ -9,17 +9,38 @@ import type {
   SimulationParams,
 } from './types/experiment';
 import { AuthModal } from './components/AuthModal';
-import { BlueprintModal } from './components/BlueprintModal';
-import { CatalogView } from './components/CatalogView';
-import { ClassroomPanel } from './components/ClassroomPanel';
 import { ErrorBoundary } from './components/ErrorBoundary';
-import { ExperimentRoulette } from './components/ExperimentRoulette';
-import { HistoryDashboard } from './components/HistoryDashboard';
-import { LabWorkspace } from './components/LabWorkspace';
-import { LoginScreen } from './components/LoginScreen';
+import { IntroHomeScreen } from './components/IntroHomeScreen';
 import { Navbar, type AppView } from './components/Navbar';
-import { ProfileModal } from './components/ProfileModal';
 import { ProtectedRoute } from './components/ProtectedRoute';
+
+const LabWorkspace = lazy(() =>
+  import('./components/LabWorkspace').then((m) => ({ default: m.LabWorkspace })),
+);
+const CatalogView = lazy(() =>
+  import('./components/CatalogView').then((m) => ({ default: m.CatalogView })),
+);
+const ClassroomPanel = lazy(() =>
+  import('./components/ClassroomPanel').then((m) => ({ default: m.ClassroomPanel })),
+);
+const HistoryDashboard = lazy(() =>
+  import('./components/HistoryDashboard').then((m) => ({ default: m.HistoryDashboard })),
+);
+const BlueprintModal = lazy(() =>
+  import('./components/BlueprintModal').then((m) => ({ default: m.BlueprintModal })),
+);
+const LoginScreen = lazy(() =>
+  import('./components/LoginScreen').then((m) => ({ default: m.LoginScreen })),
+);
+const ProfileModal = lazy(() =>
+  import('./components/ProfileModal').then((m) => ({ default: m.ProfileModal })),
+);
+
+function preloadLabChunks(): void {
+  void import('./components/LabWorkspace');
+}
+
+const SKIP_INTRO_KEY = 'ql_skip_intro';
 
 function getDefaultParams(exp: ExperimentBlueprint): SimulationParams {
   const out: SimulationParams = {};
@@ -39,14 +60,40 @@ function getInitialExperiment(): ExperimentBlueprint {
   return EXPERIMENTS_CATALOG[0];
 }
 
+function getInitialView(): AppView {
+  if (typeof window !== 'undefined') {
+    const hasExpQuery = Boolean(new URLSearchParams(window.location.search).get('exp'));
+    const skipIntro = localStorage.getItem(SKIP_INTRO_KEY) === 'true';
+    if (hasExpQuery || skipIntro) {
+      return 'lab';
+    }
+  }
+  return 'home';
+}
+
 const Shell: React.FC = () => {
   const { lastNotice, clearNotice } = useAuth();
-  const [view, setView] = useState<AppView>('lab');
+  const [view, setView] = useState<AppView>(getInitialView);
+  const [skipIntroNextTime, setSkipIntroNextTime] = useState<boolean>(
+    () => typeof window !== 'undefined' && localStorage.getItem(SKIP_INTRO_KEY) === 'true',
+  );
   const [activeExp, setActiveExp] = useState<ExperimentBlueprint>(getInitialExperiment);
   const [params, setParams] = useState<SimulationParams>(() => getDefaultParams(activeExp));
   const [architectQuery, setArchitectQuery] = useState<string | null>(null);
   const [authModalOpen, setAuthModalOpen] = useState(false);
+  const [authInitialRole, setAuthInitialRole] = useState<'STUDENT' | 'TEACHER' | undefined>(
+    undefined,
+  );
   const [profileModalOpen, setProfileModalOpen] = useState(false);
+
+  const handleToggleSkipIntro = (skip: boolean) => {
+    setSkipIntroNextTime(skip);
+    if (skip) {
+      localStorage.setItem(SKIP_INTRO_KEY, 'true');
+    } else {
+      localStorage.removeItem(SKIP_INTRO_KEY);
+    }
+  };
 
   const launchExperiment = (exp: ExperimentBlueprint, customParams?: SimulationParams) => {
     setActiveExp(exp);
@@ -59,6 +106,11 @@ const Shell: React.FC = () => {
     }
   };
 
+  const openAuthModalWithRole = (initialRole?: 'STUDENT' | 'TEACHER') => {
+    setAuthInitialRole(initialRole);
+    setAuthModalOpen(true);
+  };
+
   const handleResumeSaved = (record: SavedSimulationRecord) => {
     const exp = findExperimentByIdOrSlug(record.experimentId) ?? EXPERIMENTS_CATALOG[0];
     launchExperiment(exp, { ...getDefaultParams(exp), ...record.variables });
@@ -66,15 +118,17 @@ const Shell: React.FC = () => {
 
   return (
     <div className="min-h-screen flex flex-col bg-[var(--bg-canvas)] text-[var(--text-primary)]">
-      <Navbar
-        activeView={view}
-        onChangeView={setView}
-        onOpenArchitect={(q) => setArchitectQuery(q)}
-        onOpenAuthModal={() => setAuthModalOpen(true)}
-        onOpenProfileModal={() => setProfileModalOpen(true)}
-      />
+      {view !== 'home' && (
+        <Navbar
+          activeView={view}
+          onChangeView={setView}
+          onOpenArchitect={(q) => setArchitectQuery(q)}
+          onOpenAuthModal={() => openAuthModalWithRole()}
+          onOpenProfileModal={() => setProfileModalOpen(true)}
+        />
+      )}
 
-      {lastNotice && (
+      {view !== 'home' && lastNotice && (
         <div className="max-w-[1460px] w-full mx-auto px-3 sm:px-5 mt-3">
           <div className="lab-panel px-4 py-2.5 border-[var(--accent-primary)] flex items-center justify-between text-xs font-mono-tech">
             <span className="text-[var(--accent-primary)]">{lastNotice}</span>
@@ -85,82 +139,117 @@ const Shell: React.FC = () => {
         </div>
       )}
 
-      <main className={`flex-1 p-3 sm:p-5 ${view === 'lab' ? 'pb-48 sm:pb-44' : ''}`}>
-        {view === 'lab' && (
-          <LabWorkspace
-            experiment={activeExp}
-            params={params}
-            onParamsChange={setParams}
-            onResetDefaults={() => setParams(getDefaultParams(activeExp))}
-          />
-        )}
-
-        {view === 'catalog' && (
-          <CatalogView
-            activeExperimentId={activeExp.id}
-            onSelectExperiment={(exp) => launchExperiment(exp)}
-            onOpenArchitect={(q) => setArchitectQuery(q)}
-          />
-        )}
-
-        {view === 'history' && (
-          <ProtectedRoute
-            onRedirectLogin={() => setAuthModalOpen(true)}
-            onGoLab={() => setView('lab')}
-          >
-            <HistoryDashboard
-              onResumeSimulation={handleResumeSaved}
-              onOpenLogin={() => setAuthModalOpen(true)}
-            />
-          </ProtectedRoute>
-        )}
-
-        {view === 'classrooms' && (
-          <ProtectedRoute
-            allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}
-            onRedirectLogin={() => setAuthModalOpen(true)}
-            onGoLab={() => setView('lab')}
-          >
-            <ClassroomPanel
-              onLaunchExperiment={(expId) => {
-                const found = findExperimentByIdOrSlug(expId);
-                if (found) launchExperiment(found);
-              }}
-            />
-          </ProtectedRoute>
-        )}
-
-        {view === 'login' && <LoginScreen onSuccess={() => setView('history')} />}
-      </main>
-
-      {view === 'lab' && (
-        <ExperimentRoulette
+      {view === 'home' ? (
+        <IntroHomeScreen
           activeExperiment={activeExp}
-          onSelectExperiment={(exp) => launchExperiment(exp)}
-          keyboardDisabled={authModalOpen || profileModalOpen || architectQuery !== null}
+          onSelectExperiment={(exp) => {
+            setActiveExp(exp);
+            setParams(getDefaultParams(exp));
+          }}
+          onPreloadLab={preloadLabChunks}
+          onEnterLab={(preset) => {
+            if (preset) {
+              launchExperiment(preset);
+            } else {
+              setView('lab');
+            }
+          }}
+          onEnterClassrooms={() => setView('classrooms')}
+          onOpenAuth={openAuthModalWithRole}
+          skipIntroNextTime={skipIntroNextTime}
+          onToggleSkipIntro={handleToggleSkipIntro}
+          modalOpen={authModalOpen}
         />
+      ) : (
+        <Suspense
+          fallback={
+            <div className="flex-1 flex items-center justify-center p-12">
+              <div className="lab-panel px-5 py-3 text-xs font-mono-tech opacity-80">
+                Initializing 3D Physics Workspace...
+              </div>
+            </div>
+          }
+        >
+          <main className="flex-1 p-3 sm:p-5">
+            {view === 'lab' && (
+              <LabWorkspace
+                experiment={activeExp}
+                params={params}
+                onParamsChange={setParams}
+                onResetDefaults={() => setParams(getDefaultParams(activeExp))}
+              />
+            )}
+
+            {view === 'catalog' && (
+              <CatalogView
+                activeExperimentId={activeExp.id}
+                onSelectExperiment={(exp) => launchExperiment(exp)}
+                onOpenArchitect={(q) => setArchitectQuery(q)}
+              />
+            )}
+
+            {view === 'history' && (
+              <ProtectedRoute
+                onRedirectLogin={() => setAuthModalOpen(true)}
+                onGoLab={() => setView('lab')}
+              >
+                <HistoryDashboard
+                  onResumeSimulation={handleResumeSaved}
+                  onOpenLogin={() => setAuthModalOpen(true)}
+                />
+              </ProtectedRoute>
+            )}
+
+            {view === 'classrooms' && (
+              <ProtectedRoute
+                allowedRoles={['STUDENT', 'TEACHER', 'ADMIN']}
+                onRedirectLogin={() => setAuthModalOpen(true)}
+                onGoLab={() => setView('lab')}
+              >
+                <ClassroomPanel
+                  onLaunchExperiment={(expId) => {
+                    const found = findExperimentByIdOrSlug(expId);
+                    if (found) launchExperiment(found);
+                  }}
+                />
+              </ProtectedRoute>
+            )}
+
+            {view === 'login' && <LoginScreen onSuccess={() => setView('history')} />}
+          </main>
+        </Suspense>
       )}
 
       {architectQuery !== null && (
-        <BlueprintModal
-          initialQuery={architectQuery}
-          onClose={() => setArchitectQuery(null)}
-          onLaunchBlueprint={(bp) => launchExperiment(bp)}
-        />
+        <Suspense fallback={null}>
+          <BlueprintModal
+            initialQuery={architectQuery}
+            onClose={() => setArchitectQuery(null)}
+            onLaunchBlueprint={(bp) => launchExperiment(bp)}
+          />
+        </Suspense>
       )}
 
       <AuthModal
         isOpen={authModalOpen}
+        initialRole={authInitialRole}
         onClose={() => setAuthModalOpen(false)}
-        onSuccess={() => setAuthModalOpen(false)}
+        onSuccess={() => {
+          setAuthModalOpen(false);
+          if (view === 'home') {
+            setView('lab');
+          }
+        }}
       />
 
       {profileModalOpen && (
-        <ProfileModal
-          onClose={() => setProfileModalOpen(false)}
-          onOpenHistory={() => setView('history')}
-          onOpenClassrooms={() => setView('classrooms')}
-        />
+        <Suspense fallback={null}>
+          <ProfileModal
+            onClose={() => setProfileModalOpen(false)}
+            onOpenHistory={() => setView('history')}
+            onOpenClassrooms={() => setView('classrooms')}
+          />
+        </Suspense>
       )}
     </div>
   );
