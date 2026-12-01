@@ -4,7 +4,7 @@ import eslintConfigPrettier from 'eslint-config-prettier';
 
 export default tseslint.config(
   {
-    ignores: ['dist/**', 'dist-server/**', 'node_modules/**', 'public/sw.js', '*.config.*'],
+    ignores: ['dist/**', 'dist-server/**', 'node_modules/**', 'frontend/public/sw.js', '*.config.*', 'frontend/*.config.*'],
   },
   js.configs.recommended,
   ...tseslint.configs.recommendedTypeChecked,

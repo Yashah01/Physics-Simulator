@@ -15,5 +15,5 @@
     "forceConsistentCasingInFileNames": true,
     "resolveJsonModule": true
   },
-  "include": ["server/**/*", "api/**/*", "src/data/**/*", "src/types/**/*"]
+  "include": ["backend/**/*", "api/**/*", "frontend/src/data/**/*", "frontend/src/types/**/*"]
 }

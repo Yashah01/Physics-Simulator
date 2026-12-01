@@ -1,10 +1,13 @@
 import request from 'supertest';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type express from 'express';
-import { createApp } from '../server/app.js';
-import { closeDb } from '../server/db/client.js';
-import type { AuthUser, PaginatedResponse } from '../src/types/auth.js';
-import type { ExperimentBlueprint, SavedSimulationRecord } from '../src/types/experiment.js';
+import { createApp } from '../backend/app.js';
+import { closeDb } from '../backend/db/client.js';
+import type { AuthUser, PaginatedResponse } from '../frontend/src/types/auth.js';
+import type {
+  ExperimentBlueprint,
+  SavedSimulationRecord,
+} from '../frontend/src/types/experiment.js';
 
 interface AuthApiPayload {
   user: AuthUser;
@@ -155,5 +158,45 @@ describe('QuantumLab Full-Stack API, RBAC & Guest Merge', () => {
     expect(presignRes.status).toBe(200);
     const ticketBody = presignRes.body as { objectKey: string };
     expect(ticketBody.objectKey).toContain('lab-assets/');
+  });
+
+  it('registers Student with classInviteCode auto-join, Educator profile fields, and forgot-password', async () => {
+    const studentRes = await request(app).post('/api/auth/register').send({
+      name: 'Ada Lovelace',
+      email: 'ada@school.edu',
+      password: 'StrongPassword!88',
+      role: 'STUDENT',
+      academicLevel: 'Undergraduate (B.Tech / B.Sc. / Engineering)',
+      institution: 'London Physics Institute',
+      classInviteCode: 'QLAB-42',
+    });
+    expect(studentRes.status).toBe(201);
+    const studentPayload = studentRes.body as AuthApiPayload;
+    expect(studentPayload.user.academicLevel).toBe('Undergraduate (B.Tech / B.Sc. / Engineering)');
+    expect(studentPayload.user.institution).toBe('London Physics Institute');
+    expect(studentPayload.user.joinedClassCodes).toContain('QLAB-42');
+
+    const teacherRes = await request(app).post('/api/auth/register').send({
+      titlePrefix: 'Dr.',
+      name: 'Richard Feynman',
+      email: 'feynman@caltech.edu',
+      password: 'QuantumField!99',
+      role: 'TEACHER',
+      institution: 'Caltech',
+      department: 'Quantum & Modern Physics',
+      teachingLevel: 'Undergraduate / University',
+    });
+    expect(teacherRes.status).toBe(201);
+    const teacherPayload = teacherRes.body as AuthApiPayload;
+    expect(teacherPayload.user.role).toBe('TEACHER');
+    expect(teacherPayload.user.titlePrefix).toBe('Dr.');
+    expect(teacherPayload.user.department).toBe('Quantum & Modern Physics');
+
+    const resetRes = await request(app)
+      .post('/api/auth/forgot-password')
+      .send({ email: 'feynman@caltech.edu' });
+    expect(resetRes.status).toBe(200);
+    const resetBody = resetRes.body as { dispatched: boolean };
+    expect(resetBody.dispatched).toBe(true);
   });
 });

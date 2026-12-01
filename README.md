@@ -16,19 +16,29 @@ QuantumLab is a full-stack interactive physics simulation platform rendering 100
 
 ---
 
-## 2. System Architecture
+## 2. System Architecture & Repository Layout
 
-- **Frontend Presentation & Rendering (`src/`)**:
-  - `ThreeLabCanvas` (`src/sim/ThreeLabCanvas.tsx`) executes a fixed-step 60Hz `requestAnimationFrame` loop with `OrbitControls`, `EffectComposer` + `UnrealBloomPass` in **Quantum Lab (Dark Mode `#0B0F19`)**, and crisp `DirectionalLight` shadow mapping in **Clinical Lab (Light Mode `#F8F9FA`)**.
+```text
+├── frontend/               # React + Three.js + Vite SPA (`index.html`, `public/`, `src/`, `vite.config.ts`)
+├── backend/                # Express, Socket.io, SQLite/Prisma schema, auth & physics API services
+│   └── prisma/             # PostgreSQL Prisma schema (`schema.prisma`)
+├── api/                    # Vercel Serverless Function entrypoint (`index.ts`)
+└── tests/                  # Vitest & Supertest full-stack test suite
+```
+
+- **Frontend Presentation & Rendering (`frontend/src/`)**:
+  - `ThreeLabCanvas` (`frontend/src/sim/ThreeLabCanvas.tsx`) executes a fixed-step 60Hz `requestAnimationFrame` loop with `OrbitControls`, `EffectComposer` + `UnrealBloomPass` in **Quantum Lab (Dark Mode `#0B0F19`)**, and crisp `DirectionalLight` shadow mapping in **Clinical Lab (Light Mode `#F8F9FA`)**.
   - Theme transitions synchronize DOM CSS custom properties (`0.3s ease-in-out`) with a 15-frame Three.js `Color.lerp` background interpolation, lighting shift, and `GridHelper` color swap.
-  - Pointer interactions compute mass-weighted spring-damper drag dynamics (`a = (k * dx - c * v) / m`) with deforming SVG cursors and map impact velocity and mass to Web Audio API synthesis and Web Vibration API pulses (`src/utils/sensoryEngine.ts`).
-  - Tactile hardware UI (`src/components/TactileControls.tsx`) provides raised mechanical buttons, rotatable conic-gradient dials, and a skeuomorphic breaker toggle switch.
-- **Custom GPU Fragment Shaders (`src/sim/shaders/`)**:
+  - **Horizontal Experiment Roulette** (`frontend/src/components/ExperimentRoulette.tsx` & `ExperimentIcon.tsx`) enables momentum-driven horizontal experiment selection with snap detents and audio/haptic tick feedback.
+  - **Role-Based Auth & Onboarding** (`frontend/src/components/LoginScreen.tsx`, `AuthModal.tsx`, `ProfileModal.tsx`) supports Student and Teacher profiles (institution, academic/teaching level, department, title prefix) alongside Guest seamless upgrades.
+  - Pointer interactions compute mass-weighted spring-damper drag dynamics (`a = (k * dx - c * v) / m`) with deforming SVG cursors and map impact velocity and mass to Web Audio API synthesis and Web Vibration API pulses (`frontend/src/utils/sensoryEngine.ts`).
+  - Tactile hardware UI (`frontend/src/components/TactileControls.tsx`) provides raised mechanical buttons, rotatable conic-gradient dials, and a skeuomorphic breaker toggle switch.
+- **Custom GPU Fragment Shaders (`frontend/src/sim/shaders/`)**:
   - Young's Double Slit, Single Slit Diffraction, Diffraction Grating, Chladni 2D Standing Waves, Two-Source Ripple Tank, Thin-Film Soap Bubble Interference, and Gravitational Lensing are evaluated per pixel directly on the GPU.
-- **Backend Controller-Service Architecture (`server/`)**:
+- **Backend Controller-Service Architecture (`backend/`)**:
   - Layered separation into `routes/`, `controllers/`, `services/`, `middlewares/`, `schemas/` (Zod), `utils/`, and `realtime/socketGateway.ts`.
   - Observability via Pino structured JSON logging with PII redaction, `AsyncLocalStorage` `X-Correlation-ID` propagation, and sanitized centralized error handling (`AppError`).
-  - Zero-config local ACID SQLite storage (`node:sqlite`) paired with a complete PostgreSQL Prisma ORM schema (`prisma/schema.prisma`), Redis cache-aside with graceful fallback, AES-256-GCM envelope encryption, and S3 Pre-Signed POST asset tickets.
+  - Zero-config local ACID SQLite storage (`node:sqlite`) paired with a complete PostgreSQL Prisma ORM schema (`backend/prisma/schema.prisma`), Redis cache-aside with graceful fallback, AES-256-GCM envelope encryption, and S3 Pre-Signed POST asset tickets.
 - **Vercel Serverless Deployment (`api/index.ts` & `vercel.json`)**:
   - Serves the Vite production bundle from `dist/` and routes `/api/*` through `api/index.ts` on Node.js `24.x` with `/tmp` serverless ephemeral SQLite fallback when `DATABASE_URL` is not configured.
 

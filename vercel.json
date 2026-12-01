@@ -5,7 +5,7 @@
   "trailingSlash": false,
   "functions": {
     "api/index.ts": {
-      "includeFiles": "server/**"
+      "includeFiles": "backend/**"
     }
   },
   "rewrites": [

@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { EXPERIMENT_CATEGORIES, EXPERIMENTS_CATALOG } from '../src/data/experimentsCatalog';
+import {
+  EXPERIMENT_CATEGORIES,
+  EXPERIMENTS_CATALOG,
+} from '../frontend/src/data/experimentsCatalog';
 
 describe('100-Experiment Physics Catalog & Core Equations', () => {
   it('contains all 100 uniquely numbered experiments across 8 categories', () => {
